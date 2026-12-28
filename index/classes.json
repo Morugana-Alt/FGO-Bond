@@ -1,0 +1,62 @@
+{
+  "alterEgo": {
+    "url": "https://media.fgo.wiki/e/e0/%E9%93%B6%E5%8D%A1Alterego.png",
+    "sha256": "6b7b65022751b4a3381ed6ab158dd1029a9e808de0e924edff280e54872b29ea"
+  },
+  "archer": {
+    "url": "https://media.fgo.wiki/d/db/%E9%93%B6%E5%8D%A1Archer.png",
+    "sha256": "3192ce63ea5c56a246421b6cc441c77b309933050e98cc220671b96ffa76e649"
+  },
+  "assassin": {
+    "url": "https://media.fgo.wiki/4/40/%E9%93%B6%E5%8D%A1Assassin.png",
+    "sha256": "9b64e7112f7ae7e108d530c56eca117f5f0f02506f5f0aec206449f5f1c579e0"
+  },
+  "avenger": {
+    "url": "https://media.fgo.wiki/2/20/%E9%93%B6%E5%8D%A1Avenger.png",
+    "sha256": "5607f894f2d32bbd4a57d73f4d78e6aad39cea4a17e4df7da5b6b00af92a270d"
+  },
+  "beast": {
+    "url": "https://media.fgo.wiki/6/6e/%E9%93%B6%E5%8D%A1Beast.png",
+    "sha256": "6be4810f38bab4c0b82cc1da6902066786a125dca8605868b57ef65f36c4152b"
+  },
+  "berserker": {
+    "url": "https://media.fgo.wiki/e/e0/%E9%93%B6%E5%8D%A1Berserker.png",
+    "sha256": "991bb6ca77d05f8463de29330cdbb5863bcd70bbb647d3104e9dcdc0bf939a09"
+  },
+  "caster": {
+    "url": "https://media.fgo.wiki/b/b4/%E9%93%B6%E5%8D%A1Caster.png",
+    "sha256": "14df765467d1e473b29f8c4297e80f6be71abc8cd46b786e96aa24483bf500b9"
+  },
+  "foreigner": {
+    "url": "https://media.fgo.wiki/1/1f/%E9%93%B6%E5%8D%A1Foreigner.png",
+    "sha256": "78e5d2ffe597e10fb56a33115247abbe0eb20064cea8414b12e3a3f729734f94"
+  },
+  "lancer": {
+    "url": "https://media.fgo.wiki/b/b8/%E9%93%B6%E5%8D%A1Lancer.png",
+    "sha256": "4b66179b93587a8f2c398d259914e81651109077a2a7838cd19848ac2f57c070"
+  },
+  "moonCancer": {
+    "url": "https://media.fgo.wiki/d/dc/%E9%93%B6%E5%8D%A1MoonCancer.png",
+    "sha256": "7d3b86ac454dabc80096c2355e162c7daf5a2548e19524a2908b899756b6d854"
+  },
+  "pretender": {
+    "url": "https://media.fgo.wiki/f/f8/%E9%93%B6%E5%8D%A1Pretender.png",
+    "sha256": "94c1a041b8ce5b27393a0f2e04611b031f5c6f469f70beb1a27519a37923cc29"
+  },
+  "rider": {
+    "url": "https://media.fgo.wiki/2/2f/%E9%93%B6%E5%8D%A1Rider.png",
+    "sha256": "a4202b0b51d907d17df72e80627efe8bc57e07fe936692eb47be12f984b53416"
+  },
+  "ruler": {
+    "url": "https://media.fgo.wiki/a/a6/%E9%93%B6%E5%8D%A1Ruler.png",
+    "sha256": "e69232963a38afd32080e90aaa3769d6546909b51d9d7a6be3415f4c0240070a"
+  },
+  "saber": {
+    "url": "https://media.fgo.wiki/9/9b/%E9%93%B6%E5%8D%A1Saber.png",
+    "sha256": "77314e3f813a0514a7f44f2c0769ffbf687ac940c02b3a6602720e790ee98962"
+  },
+  "shielder": {
+    "url": "https://media.fgo.wiki/d/d2/%E9%93%B6%E5%8D%A1Shielder.png",
+    "sha256": "6d8b0156afc744162c21b36c2a992fe41593f8a4a5c0ed9683b034143f7c6636"
+  }
+}
