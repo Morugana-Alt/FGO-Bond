@@ -27,4 +27,8 @@ framework = Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework64/v4.0.30319'
 refs = ['WindowsBase.dll', 'PresentationCore.dll', 'PresentationFramework.dll', 'System.Xaml.dll'] + managed
 subprocess.run([framework / 'csc.exe', '/nologo', '/target:winexe', '/platform:x64', '/optimize+',
                 '/codepage:65001', '/lib:' + str(framework / 'WPF'), '/out:BondWindow.exe',
+                '/win32icon:' + str(root / 'build/FGO-Bond.ico'),
                 *['/reference:' + name for name in refs], root / 'build/BondWindow.cs'], cwd=out, check=True)
+subprocess.run([framework / 'csc.exe', '/nologo', '/target:winexe', '/platform:x64', '/optimize+',
+                '/codepage:65001', '/reference:System.Windows.Forms.dll', '/out:FGO-Bond.exe',
+                '/win32icon:' + str(root / 'build/FGO-Bond.ico'), root / 'build/Launcher.cs'], cwd=root, check=True)

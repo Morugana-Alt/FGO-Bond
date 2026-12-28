@@ -8,7 +8,7 @@ import numpy as np
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
-from update_cn import STATIC, load, request
+from update_cn import STATIC, load, request, write
 from vision import signature
 
 dst = root / 'index'
@@ -41,10 +41,18 @@ def restore(path):
     fetch(STATIC + path, cached_path(path))
 
 
+previews = {}
 for name, info in load(dst / 'classes.json').items():
     if not name.isalpha() or not info['url'].startswith('https://media.fgo.wiki/'):
         raise ValueError(name)
     fetch(info['url'], icons / (name + '.png'), info['sha256'])
+    previews[f'classes/{name}.png'] = info
+
+
+def preview(name, file, path):
+    raw = file.read_bytes()
+    (out/name).write_bytes(raw)
+    previews['img/' + name] = {'url': STATIC + path, 'sha256': hashlib.sha256(raw).hexdigest()}
 
 paths = load(dst / 'manifest.json')['assets']
 files = list(dict.fromkeys(paths.values()))
@@ -65,14 +73,14 @@ for key, path in paths.items():
     im=cv.imdecode(np.frombuffer(face.read_bytes(),np.uint8),cv.IMREAD_COLOR)
     if kind=='s':
         if stage=='1' or (no in [169,215,284,67,330] and stage=='4'):
-            (out/f's{no}.png').write_bytes(face.read_bytes())
+            preview(f's{no}.png', face, path)
         faces.append((no,signature(im)))
         narrow = paths.get(f'n:{no}:{stage}')
         if narrow:
             p = cached_path(narrow)
             b=cv.imdecode(np.frombuffer(p.read_bytes(),np.uint8),cv.IMREAD_COLOR)
             if stage=='1' or (no in [169,215,284,67,330] and stage=='4'):
-                (out/f'n{no}.png').write_bytes(p.read_bytes())
+                preview(f'n{no}.png', p, narrow)
             gray=cv.cvtColor(b,cv.COLOR_BGR2GRAY)
             kp,d=sift.detectAndCompute(gray[:263],None)
             if not kp:continue
@@ -81,9 +89,10 @@ for key, path in paths.items():
                     features.append(v.astype(np.uint8))
                     meta.append([no,int(stage),*k.pt,k.size])
     else:
-        if int(stage)==no:(out/f'e{no}.png').write_bytes(face.read_bytes())
+        if int(stage)==no:preview(f'e{no}.png', face, path)
         ces.append((no,cv.resize(im,(75,34))))
 np.savez_compressed(dst/'images.npz',ids=[n for n,x in faces],faces=np.array([x for n,x in faces],np.float32),ceids=[n for n,x in ces],ces=[x for n,x in ces])
 if not features: raise ValueError('没有有效的编队识别特征')
 np.savez_compressed(dst/'cards.npz',features=features,meta=np.array(meta,np.float32))
+write(dst/'previews.json', previews)
 print(len(faces),len(ces),len(features))

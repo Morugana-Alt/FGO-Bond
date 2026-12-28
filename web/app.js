@@ -3,6 +3,9 @@ import {readAccount,applyAccount} from './account.js'
 import {estimate,budget,fruits} from './budget.js'
 import {btn,icon,fmt,short,num,field,select,avatar,pic,esc} from './ui.js'
 const $=q=>document.querySelector(q),app=$('#app'),modal=$('#modal'),file=$('#file')
+document.addEventListener('error',({target})=>{
+ if(target.matches?.('.classFilters img'))target.replaceWith(target.parentNode.title)
+},true)
 if(window.chrome?.webview)document.documentElement.classList.add('desktop')
 const read=async path=>(await fetch(path)).json()
 const [raw,saved]=await Promise.all([read('/catalog.json'),read('/state')])

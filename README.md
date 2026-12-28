@@ -2,6 +2,8 @@
 
 适用于《Fate/Grand Order》中国大陆服务器的 Windows 桌面配队工具。可为现有队伍优化礼装，也可以指定主刷从者，结合持有情况、站位和 COST 上限推荐队友。粘贴结算截图即可估算升绊场次和苹果用量。
 
+**[下载 Windows x64 安装包](https://github.com/Morugana-Alt/FGO-Bond/releases/latest)** · 在 Assets 下选择 `FGO-Bond-Setup-…-x64.exe`。
+
 | 使用场景 | 操作 |
 | --- | --- |
 | 保留周回队 | 在「固定队伍」里锁定必带礼装，再点「优化礼装」 |
@@ -10,6 +12,14 @@
 | 管理持有情况 | 按职阶和星级组合筛选，也可从自己的游戏数据导入 |
 
 这是非官方玩家工具。推荐结果只计算羁绊收益，通关能力、活动限制和实际可选的助战需要自行核对。
+
+## Windows 安装
+
+适用于 Windows 10 / 11 x64。双击安装包，选择当前用户可写的独立目录，安装后从开始菜单打开「羁绊助手」。已包含 Python 和截图识别索引，无需手动安装依赖或构建图库。桌面窗口使用系统的 .NET Framework 4.8 和 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
+
+首次查看卡图和职阶图标时会联网获取并缓存。离线仍可配队和识别截图，未缓存的图片需联网后重新打开页面才能显示。模拟器导入所需的 ADB 和 mitmdump 需另行准备。
+
+更新前请退出助手。安装到原目录会保留存档。卸载可使用 Windows「已安装的应用」或程序目录下的 `Uninstall.exe`，`data` 目录将保留。
 
 ## 从源码运行
 
@@ -28,6 +38,8 @@ py -3 -m venv .venv
 - `build/index.py` 按随附的国服图鉴清单获取缩略图与职阶图标，在本机生成头像、礼装及队伍识别索引。首次需要获取约 3,900 个文件，中途断网后重新执行即可复用缓存。
 - `build/window.py` 下载并校验固定版本的 WebView2 SDK，然后调用 Windows 自带的 .NET Framework 编译器。跳过此步时，程序会尝试在 Chrome 或 Edge 中打开。
 - 完成后也可以双击 **启动羁绊助手.cmd**。日常配队和截图计算可离线使用。更新国服图鉴时需要联网。
+
+如需自己构建安装包，先完成索引和窗口构建，再将 [NSIS 3.13](https://nsis.sourceforge.io/Download) 的 `Bin` 目录加入 PATH，运行 `.\.venv\Scripts\python.exe -B build\installer.py`。脚本会下载并校验嵌入式 Python、NumPy 和 OpenCV，生成的安装程序位于项目根目录。
 
 ## 使用说明
 
