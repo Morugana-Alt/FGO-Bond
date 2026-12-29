@@ -8,7 +8,6 @@
 
 https://github.com/user-attachments/assets/a86e0a1f-18a4-45cc-9ae7-a08420ad72cf
 
-[下载 1080p 原片](https://github.com/Morugana-Alt/FGO-Bond/releases/download/v1.0.4-android/FGO-Bond-Windows-Android-16x9-1080p30.mp4)
 
 ## 功能
 
