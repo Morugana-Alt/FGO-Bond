@@ -1,4 +1,8 @@
 const paths={
+ more:'M4 12h1m6.5 0h1m6.5 0h1',
+ team:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ calc:'M5 2h14v20H5zM8 6h8M9 11h.3m5.4 0h.3M9 15h.3m5.4 0h.3M9 19h.3m5.4 0h.3',
+ person:'M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0M4 21a8 7 0 0 1 16 0z',
  cards:'M8 5h12v16H8zM5 17l-3-14L15 1M14 9l3 4-3 4-3-4z',
  adjust:'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
  external:'M5 19 19 5M6 5h13v13',

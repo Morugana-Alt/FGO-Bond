@@ -1,9 +1,7 @@
 """Local-only server. Static files, OCR and a single JSON save file, all in this folder."""
-import os,sys,threading,time,json,subprocess,webbrowser,hashlib
-from http.client import HTTPException
+import os,sys,threading,time,json,subprocess,webbrowser
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit,unquote
-from urllib.request import Request,urlopen
 from pathlib import Path
 import update_cn,simulator
 ROOT=Path(__file__).resolve().parent
@@ -25,29 +23,6 @@ status={'message':''}
 # The installer includes the recognition banks but no game artwork.
 preview_list=ROOT/'index'/'previews.json'
 previews=update_cn.load(preview_list) if preview_list.is_file() else {}
-downloads=threading.BoundedSemaphore(4)
-
-def preview(name):
-    info=previews.get(name)
-    if not info or not info['url'].startswith((update_cn.STATIC,'https://media.fgo.wiki/')):
-        return None
-    target=HOME/'art'/(info['sha256']+'.png')
-    try:
-        with downloads:
-            if target.is_file():return target.read_bytes()
-            req=Request(info['url'],headers={'User-Agent':'FGO-Bond-CN/1.1'})
-            with urlopen(req,timeout=6) as response:
-                raw=response.read(4_000_001)
-            if len(raw)>4_000_000 or hashlib.sha256(raw).hexdigest()!=info['sha256']:
-                return None
-            target.parent.mkdir(exist_ok=True)
-            part=target.with_suffix(f'.{threading.get_ident()}.part')
-            part.write_bytes(raw)
-            part.replace(target)
-            return raw
-    except (OSError,HTTPException):
-        return None
-
 def save_chaldea(raw):
     from capture_addon import project
     clean=project(json.loads(raw))
@@ -119,7 +94,7 @@ class Site(BaseHTTPRequestHandler):
             other=update_cn.active(HOME)/'img'/file.name
             if other.is_file():file=other
         if not file.is_file():
-            image=preview(name[1:])
+            image=update_cn.preview(HOME,previews,name[1:])
             if image is not None:return self.reply(image,types['.png'])
             return self.reply({},status=404)
         self.reply(file.read_bytes(),types[file.suffix])

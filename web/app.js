@@ -7,8 +7,38 @@ document.addEventListener('error',({target})=>{
  if(target.matches?.('.classFilters img'))target.replaceWith(target.parentNode.title)
 },true)
 if(window.chrome?.webview)document.documentElement.classList.add('desktop')
+const android=window.BondAndroid
+const phoneView=android&&matchMedia('(max-width: 700px), (orientation: portrait) and (max-width: 960px)')
+const phone=()=>phoneView?.matches&&page<2
+let settingsOpen=false
+let androidPost
+if(android){
+ const style=document.createElement('link')
+ style.rel='stylesheet';style.href='android.css';document.head.append(style)
+ const pending=new Map()
+ let seq=0
+ window.bondReply=(id,raw)=>{
+   const handler=pending.get(id)
+   pending.delete(id)
+   handler?.(JSON.parse(raw))
+ }
+ window.bondBack=()=>{
+   if(syncing)return true
+   if(modal.open)modal.close()
+   else if(results.length||job){clear();render()}
+   else if(phone()&&page===0&&settingsOpen){settingsOpen=false;render()}
+   else if(page!==0){page=0;render();window.scrollTo(0,0)}
+   else return false
+   return true
+ }
+ androidPost=(path,body)=>new Promise((resolve,reject)=>{
+   pending.set(++seq,data=>data.error?reject(Error(data.error)):resolve(data))
+   android.send(seq,path,body)
+ })
+}
 const read=async path=>(await fetch(path)).json()
-const [raw,saved]=await Promise.all([read('/catalog.json'),read('/state')])
+const [raw,saved,workerUrl]=await Promise.all([read('/catalog.json'),read('/state'),
+ android?fetch('worker.js').then(r=>r.blob()).then(b=>URL.createObjectURL(b)):'worker.js'])
 const db=init(raw),S=saved.slots?migrate(saved,db):initial()
 let page=0,auto=false,results=[],preview=0,worker=null,job='',timer,drag,dialogState=null,importType,selected=0
 const names=['配队优化','羁绊计算','我的从者','我的礼装']
@@ -18,6 +48,7 @@ const goalOptions=[['team','全队优先'],['single','单人优先'],['both','�
 
 function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('show'),3700)}
 async function post(path,body){
+ if(android)return androidPost(path,body)
  const res=await fetch('/'+path,{method:'POST',headers:{'X-Bond':'1'},body})
  const x=await res.json();if(!res.ok)throw Error(x.error||'保存失败');return x
 }
@@ -53,14 +84,17 @@ function clear(){stop();results=[];preview=0}
 function change(demo=false){if(demo)S.demo=false;clear();save();render()}
 function current(){return results.length?{...S,slots:results[preview].slots}:S}
 function title(actions=''){
- return `<div class="line title"><h1>${names[page]}</h1><div class="actions">${actions}</div></div>`
+ return `<div class="line title"><h1>${names[page]}</h1><div class="actions">${actions}${phone()?btn('more',icon('more'),'smallbtn','更多操作'):''}</div></div>`
 }
 function render(){
  const entering=app.dataset.page!==String(page)
+ const scroll=entering?0:$('main')?.scrollTop||0
+ if(entering)settingsOpen=false
  app.dataset.page=page
+ app.classList.toggle('phone',!!phone())
  app.innerHTML=`<header class="rail">
    <div class="brand"><img src="sigil.svg" alt="">羁绊助手</div>
-   <nav aria-label="主导航">${names.map((n,i)=>`<button data-act="page:${i}" ${i===page?'aria-current="page"':''}>${n}</button>`).join('')}</nav>
+   <nav aria-label="主导航">${names.map((n,i)=>`<button data-act="page:${i}" ${i===page?'aria-current="page"':''}>${android?icon(['team','calc','person','cards'][i]):''}${n}</button>`).join('')}</nav>
    <div class="utilities">
      ${btn('rules',icon('info')+'计算规则','link','规则与计算范围')}
      ${btn('update',icon('reset')+'更新数据','link','一键更新国服数据')}
@@ -68,6 +102,11 @@ function render(){
    <div class="edition"><b>FGO 国服</b>${db.date?'<small>资料日期　'+esc(db.date)+'</small>':''}</div>
  </header>
  <main class="${entering?'entering':''}">${[team,calculator,roster,equipment][page]()}</main>`
+ if(phone()){
+   // Keep the primary action outside the scroll area and above the navigation.
+   if(page===0)app.append(app.querySelector('.totals'))
+   $('main').scrollTop=scroll
+ }
  if(page===2)drawRoster()
 }
 function lock(i,k,on,label){
@@ -100,18 +139,31 @@ function card(s,a,i,d,base){
  ${ceSlot(a,i)}${grand?ceSlot(a,i,'extra'):''}
  </section>`
 }
+function planTabs(s,v){
+ return `<div class="line title"><h1>推荐方案</h1><small>队伍 COST　${v.cost} / ${s.limit}</small></div>
+ <div class="options" role="group" aria-label="推荐方案">${results.map((a,i)=>
+   `<button data-act="preview:${i}" aria-pressed="${i===preview}" class="${i===preview?'chosen':''}"><span>方案 ${i+1}</span><b>${fmt(a.total)}</b></button>`).join('')}</div>`
+}
+function formationAction(s,start){
+ if(!phone())return android&&!start?btn('swap',icon('swap')+'换位','link'):''
+ if(start)return btn('matrix','加成明细 '+icon('external'),'link')
+ const mode=s.mode==='grand'?grandOptions.find(([id])=>id===s.cls)?.[1]+'戴冠战':'普通副本'
+ const summary=`<span>${mode} · ${fmt(s.base)} · ${s.goal==='team'?'全队优先':esc(short(portrait(s.target)))}</span>`
+ return results.length?`<span class="teamBrief">${summary}</span>`:btn('settings',summary+icon('down'),'link teamBrief','配队设置')
+}
 function team(){
  const s=current(),v=evaluate(db,s),base=evaluate(db,S),r=results[preview]
  const target=portrait(s.target)
  const inc=v.total-base.total
  const stockWarn=Object.entries(s.slots.filter(a=>!a.sup&&a.no).flatMap(a=>[a.ce,crown(s,a)?a.extra:0]).reduce((o,k)=>{if(k&&Math.abs(k)<10000)o[k]=(o[k]||0)+1;return o},{})).some(([k,n])=>n>inventory(s,db.ce[k])[Number(k<0)])
  const warning=[stockWarn?'当前礼装超出库存':'',v.cost>s.limit?'COST 超出上限':'',s.slots.some(a=>a.no&&(!unit(db,s,a.no).legal||!a.sup&&unit(db,s,a.no).off))?'有队员被排除或不符合职阶要求':''].filter(Boolean)
- return title(`${S.demo?'<small class="demo">推算示例</small>':''}${btn('empty',icon('reset')+'清空','link')}${btn('upload:party',icon('scan')+'识别编队')}`)+`
- <div class="settings">
+ const controls=r&&phone()?planTabs(s,v):title(`${S.demo?'<small class="demo">推算示例</small>':''}${btn('empty',icon('reset')+'清空','link')}${btn('upload:party',icon('scan')+'识别编队')}`)+`
+ <div class="settings${phone()&&!settingsOpen?' folded':''}">
  <div class="segment" role="group" aria-label="配队模式">
  <button data-act="kind:0" aria-pressed="${!auto}" title="保留从者和站位，优化未锁定的礼装">固定队伍</button>
  <button data-act="kind:1" aria-pressed="${auto}" title="保留已锁定的从者与礼装，冠位从者固定在原位">自动组队</button>
  </div>
+ ${phone()?`<div class="teamTools">${btn('swap',icon('swap')+'换位','link')}<button data-act="settings" class="link" aria-expanded="${settingsOpen}">${icon('adjust')}${settingsOpen?'收起':'设置'}</button></div>`:''}
  ${field('副本类型',select('mode',s.mode,[['normal','普通副本'],['grand','冠位戴冠战']],'副本类型'))}
  ${s.mode==='grand'?field('职阶',select('cls',s.cls,grandOptions,'职阶')):''}
  ${field('基础羁绊',num('base',s.base,99999,1,'基础羁绊'))}
@@ -120,10 +172,11 @@ function team(){
  ${s.goal!=='team'?field('主刷从者',btn('target',esc(short(target))+icon('down'),'dropdown')):''}
  ${btn('adjust',icon('adjust')+'加成',s.adjust?'chosen':'','额外加成')}
  </div>
- ${s.adjust?`<div class="events">${field('活动',select('ev',s.ev,[[0,'自定义'],...db.events.map(e=>[e.id,e.date+'　'+e.name])],'活动加成'))}${field('全队额外加成 %',num('party',s.party,1000,0,'全队加成'))}${btn('page:2','逐人加成 '+icon('arrow'))}</div>`:''}
+ ${s.adjust?`<div class="events">${field('活动',select('ev',s.ev,[[0,'自定义'],...db.events.map(e=>[e.id,e.date+'　'+e.name])],'活动加成'))}${field('全队额外加成 %',num('party',s.party,1000,0,'全队加成'))}${btn('page:2','逐人加成 '+icon('arrow'))}</div>`:''}`
+ return controls+`
  <div class="deck">
  ${[0,3].map(start=>`<section class="formation">
- <h2>${start?'替补成员':'首发成员'}</h2>
+ <h2>${start?'替补成员':'首发成员'}${formationAction(s,start)}</h2>
  <div class="trio">${s.slots.slice(start,start+3).map((a,i)=>card(s,a,start+i,v.details[start+i],base)).join('')}</div>
  </section>`).join('')}
  </div>
@@ -133,16 +186,17 @@ function team(){
  ${r?'<span class="delta">'+(inc>=0?'+':'')+fmt(inc)+'</span>':''}
  ${s.goal!=='team'?'<div class="stat"><small>主刷收益</small><b>'+fmt(v.focus)+'</b></div>':''}
  <div class="stat cost ${v.cost>s.limit?'over':''}"><small>队伍 COST</small><b>${v.cost}<em> / ${s.limit}</em></b></div>
- <div class="actions">${btn('matrix','加成明细 '+icon('external'),'link')}
- ${job?btn('stop','中止搜索')+'<span class="loading" id="work">正在计算…</span>':r?btn('back','返回原队伍')+btn('apply',icon('check')+'采用此方案','primary'):btn('solve',(auto?'推荐队伍':'优化礼装')+icon('arrow'),'primary')}</div>
+ <div class="actions">${phone()?'':btn('matrix','加成明细 '+icon('external'),'link')}
+ ${job?btn('stop','中止搜索')+'<span class="loading" id="work">正在计算…</span>':r?btn('back',phone()?'返回':'返回原队伍')+btn('apply',icon('check')+(phone()?'采用':'采用此方案'),'primary'):btn('solve',(auto?'推荐队伍':'优化礼装')+icon('arrow'),'primary')}</div>
  </div>
- ${r?`<div class="line resultTitle"><h2>推荐方案</h2><small>点击方案预览，采用后保存</small></div><div class="options">${results.map((a,i)=>btn('preview:'+i,`<span>方案 0${i+1}</span><b>${fmt(a.total)}</b><small>COST ${a.cost}${s.goal!=='team'?' · 主刷 '+fmt(a.focus):''}</small>`,i===preview?'chosen':'')).join('')}</div>`:''}
+ ${r&&!phone()?`<div class="line resultTitle"><h2>推荐方案</h2><small>点击方案预览，采用后保存</small></div><div class="options">${results.map((a,i)=>btn('preview:'+i,`<span>方案 0${i+1}</span><b>${fmt(a.total)}</b><small>COST ${a.cost}${s.goal!=='team'?' · 主刷 '+fmt(a.focus):''}</small>`,i===preview?'chosen':'')).join('')}</div>`:''}
  `
 }
 function detail(i){
  const s=current(),v=evaluate(db,s),d=v.details[i]
  if(!d)return show('助战与空位','<p>助战不占用 COST，不获得羁绊。选择助战礼装后可点击「加成明细」查看每位队员的收益。</p>')
  show(d.u.name,`<div class="profile">${avatar(d.u.no)}<div><small>${esc(d.u.form.n)} · ${i<3?'首发':'替补'} · ${d.u.cap?'已达上限':'单场实得'}</small><h2>+${fmt(d.gain)}</h2></div>${btn('settarget:'+i,'设为主刷')}</div>
+ ${phone()?'<div class="detailrow"><span>'+esc(classes[d.u.cls]||'其他')+'</span><b>COST '+d.u.cost+'</b></div>':''}
  ${[['基础羁绊',fmt(s.base)],['站位倍率','×'+((i<3?1.2:1)+(v.fs?.04:0)).toFixed(2)],...d.parts.map(c=>[c.name+'　'+(s.slots[c.i].sup?'助战':'位置 '+(c.i+1)),c.direct?'+'+c.direct:'+'+c.rate+'%']),['满绊队友与活动','+'+(v.p*25+d.u.bonus+(s.adjust?s.party:0))+'%']].map(([a,b])=>'<div class="detailrow"><span>'+esc(a)+'</span><b>'+b+'</b></div>').join('')}
  <div class="line end">${btn('edit:'+d.u.no,'形态与羁绊 '+icon('pen'))}</div>`)
 }
@@ -243,15 +297,18 @@ async function exportGacha(button,action){
      status.textContent='已复制。Chaldea「导入 → Https抓包」从剪切板读取，再点「统计 → 抽卡 → 国服」。'
    }else{
      const result=await post('chaldea',raw)
-     status.textContent='已保存到 '+result.path
+     status.textContent=android?(result.cancelled?'已取消保存':'抽卡数据已保存'):'已保存到 '+result.path
    }
- }catch{status.textContent=copy?'无法写入剪贴板。'+(pendingAccount.exportPath||'请改用「保存 JSON」。'):'保存失败，请检查 data 目录写入权限。'}
+ }catch{status.textContent=copy?'无法写入剪贴板。'+(pendingAccount.exportPath||'请改用「保存 JSON」。'):android?'保存失败，请重新选择文件位置。':'保存失败，请检查 data 目录写入权限。'}
  finally{button.disabled=false}
 }
 
 let pendingAccount=null
 function openAccount(error=''){
  pendingAccount=null
+ if(android)return show('导入账号',`<button class="drop accountDrop" data-act="accountFile">${icon('upload')}<b>选择 topLogin 文件</b><small>JSON / Base64</small></button>
+ <input type="file" id="accountFile" hidden>
+ ${error?'<p class="accountError" role="alert">'+esc(error)+'</p>':''}`)
  show('导入账号',`<section class="reqableEntry">
    <h3>${icon('scan')}Reqable 自动获取</h3>
    <small>读取电脑端响应，生成 Chaldea 抽卡文件</small>
@@ -387,7 +444,7 @@ function show(label,html,wide=false){
 function pick(kind,i){
  dialogState={kind,i,f:newFilters()}
  show(({pick:'选择从者',target:'主刷从者',row:'校对从者',review:'校对编队'})[kind],toolbar(dialogState.f)+'<div class="picker" id="picker"></div>',true)
- drawPicker();$('#q').focus()
+ drawPicker();if(!android)$('#q').focus()
 }
 function drawPicker(){
  const {f,kind}=dialogState
@@ -411,6 +468,33 @@ function pickce(i,k){
     return `<div class="${!a.sup&&!m&&!l?'missing':''}">${pic(c)}<b>${esc(c.name)}</b><small>${esc(c.desc)} · ${c.cost} COST</small><div class="actions">${opt(c.no,m)}${c.low!==c.rate?opt(-c.no,l):''}</div></div>`
  }).join('')}</div>`,true)
 }
+function phoneResults(rows,res,next){
+ const name=i=>esc(short(portrait(rows[i].no)))
+ return title(btn('addrow',icon('add')+'手动添加','link')+btn('upload:result',icon('scan')+'识别结算图','primary'))+`
+ <div class="line calcMeta">
+   <span>单场全队 <b>+${fmt(res.reduce((n,x)=>n+x.gain,0))}</b></span>
+   <label class="check"><input type="checkbox" data-field="ap.doubled" ${S.ap.doubled?'checked':''}> 截图已用茶壶</label>
+ </div>
+ <div class="bondList">
+ ${rows.length?`<div class="bondLine caption"><span>从者</span><span>单场实得</span><span>NEXT 剩余</span><span>还需场次</span></div>
+ ${rows.map((r,i)=>`<div class="bondLine ${i===selected?'selected':''}">
+   ${btn('row:'+i,avatar(r.no)+'<span>'+name(i)+'</span>','rowPick','更换从者 · '+short(portrait(r.no)))}
+   ${btn('editBond:'+i,`<span>+${fmt(res[i].gain)}<small>${fmt(r.base)} + ${fmt(r.bonus)}</small></span><span>${fmt(r.remain)}${icon('pen')}</span>`,'editBond'+(r.check?' loss':''),`校对羁绊，单场 ${res[i].gain}，剩余 ${r.remain}`)}
+   ${btn('plan:'+i,fmt(res[i].runs)+' 场','runbtn')}
+ </div>`).join('')}
+ <div class="line bondSummary">
+   ${next!==undefined?`<span class="nextUpgrade">最先升级<strong>${name(next)}</strong><b>${fmt(res[next].runs)} 场</b></span>`:'<span></span>'}
+   ${btn('toTeam','带入配队 '+icon('arrow'),'link')}
+ </div>`:btn('upload:result',icon('upload')+'选择战斗结算截图','emptyUpload')}
+ </div>`
+}
+function editBond(i,r=S.rows[i]){
+ const adding=i===S.rows.length
+ show(adding?'手动添加':'校对羁绊',`${adding?'':`<div class="profile">${avatar(r.no)}<b>${esc(short(portrait(r.no)))}</b></div>`}
+ <div class="bondFields">${[['base','基础'],['bonus','额外加成'],['remain','NEXT 剩余']].map(([k,label])=>
+   field(label,num(k,r[k],k==='remain'?99999999:999999,0,label))).join('')}</div>
+ <div class="line end">${adding?'':btn('removeRow:'+i,'移除此行','link')}${btn('close','取消')}${btn('saveBond:'+i,'确认','primary')}</div>`)
+}
 function calculator(){
  const a=S.ap,rows=S.rows,res=rows.map(r=>estimate(r,a))
  const populated=rows.map((r,i)=>i).filter(i=>res[i].runs)
@@ -419,8 +503,21 @@ function calculator(){
  const runs=all?Math.max(0,...res.map(t=>t.runs)):res[selected]?.runs||0
  const next=populated.sort((i,j)=>res[i].runs-res[j].runs)[0]
  const cost=budget(runs,a)
- const rowInput=(r,i,key,label,max=999999)=>`<td data-label="${label}">${num('rows.'+i+'.'+key,r[key],max,0,label)}</td>`
+ const apples=`<div class="fruitlist">${fruits.map((f,i)=>`<div class="fruit f${i}"><div>${icon('apple')}<b>${f}苹果</b><span>+${cost.rates[i]} AP</span></div><strong>${fmt(cost.counts[i])} <small>个</small></strong></div>`).join('')}</div>`
+ const summary=`<div class="subTotal" aria-live="polite"><b>${runs?fmt(runs)+' 场 · 共 '+fmt(cost.total)+' AP':'等待计算'}</b><strong>需补充 ${fmt(cost.need)} AP</strong></div>`
+ const plan=rows.length?select('plan',selected,[...rows.map((r,i)=>[i,(i+1)+' · '+short(portrait(r.no))]),[-1,'全员各升一级']],'预算对象'):''
  const csv=(k,name,max,min=0,disabled=false)=>field(name,num('ap.'+k,disabled?0:a[k],max,min,name,disabled))
+ const fields=csv('cost','每场 AP',200,1)+csv('max','体力上限',300,2)+csv('now','当前 AP',9999)+csv('minutes','可自回分钟',999999)+csv('pots','后续茶壶数',99999,0,!a.doubled)
+ const silver=num('ap.silver',a.silver||0,300,0,'银苹果实际恢复')
+ const heading=`<div class="line resultTitle"><h2>苹果预算${phone()?btn('helpBudget',icon('info'),'smallbtn','计算说明'):''}</h2>${summary}${plan}</div>`
+ if(phone())return phoneResults(rows,res,next)+heading+apples+`<div class="apfields">${fields}${field('银苹果恢复',silver)}</div>`
+ const controls=`<div class="apfields">${fields}</div>
+ <div class="line note">${field('银苹果实际恢复（0 为上限一半向下取整）',silver)}</div>
+ <details class="budgetHelp" ${$('.budgetHelp')?.open?'open':''}>
+ <summary>计算说明 ${icon('down')}</summary>
+ <p>每种苹果按单独使用计算。每 5 分钟自回 1 AP，全员升级取所需场次的最大值。</p>
+ </details>`
+ const rowInput=(r,i,key,label,max=999999)=>`<td data-label="${label}">${num('rows.'+i+'.'+key,r[key],max,0,label)}</td>`
  return title(btn('addrow',icon('add')+'手动添加','link')+`<div class="resultUpload">${btn('upload:result',icon('scan')+'识别结算图','primary')}
  <label class="check"><input type="checkbox" data-field="ap.doubled" ${a.doubled?'checked':''}> 截图已用茶壶</label></div>`)+
  `<button class="drop ${rows.length?'mini':''}" data-act="upload:result">${icon('upload')}<b>拖入战斗结果截图，或按 Ctrl + V 粘贴</b></button>
@@ -436,22 +533,13 @@ function calculator(){
  <div class="line note bondSummary"><span>单场全队 <b>+${fmt(res.reduce((n,x)=>n+x.gain,0))}</b></span>
  ${next!==undefined?`<span class="nextUpgrade">最先升级<strong>${esc(short(portrait(rows[next].no)))}</strong><b>${fmt(res[next].runs)} 场</b></span>`:''}
  ${btn('toTeam','带入配队 '+icon('arrow'),'link')}</div>`:''}
- <div class="line resultTitle"><h2>苹果预算</h2>
- <div class="subTotal" aria-live="polite"><b>${runs?fmt(runs)+' 场 · 共 '+fmt(cost.total)+' AP':'等待计算'}</b><strong>需补充 ${fmt(cost.need)} AP</strong></div>
- ${rows.length?select('plan',selected,[...rows.map((r,i)=>[i,(i+1)+' · '+short(portrait(r.no))]),[-1,'全员各升一级']],'预算对象'):''}</div>
- <div class="fruitlist">${fruits.map((f,i)=>`<div class="fruit f${i}"><div>${icon('apple')}<b>${f}苹果</b><span>+${cost.rates[i]} AP</span></div><strong>${fmt(cost.counts[i])} <small>个</small></strong></div>`).join('')}</div>
- <div class="apfields">${csv('cost','每场 AP',200,1)}${csv('max','体力上限',300,2)}${csv('now','当前 AP',9999)}${csv('minutes','可自回分钟',999999)}${csv('pots','后续茶壶数',99999,0,!a.doubled)}</div>
- <div class="line note">${field('银苹果实际恢复（0 为上限一半向下取整）',num('ap.silver',a.silver||0,300,0,'银苹果实际恢复'))}</div>
- <details class="budgetHelp" ${$('.budgetHelp')?.open?'open':''}>
- <summary>计算说明 ${icon('down')}</summary>
- <p>每种苹果按单独使用计算。每 5 分钟自回 1 AP，全员升级取所需场次的最大值。</p>
- </details>`
+ ${heading}${apples}${controls}`
 }
 
 let review=[],busy=false
 function confirmParty(){
  show('核对编队',`<p>按从左到右排列，检查漏识别的空位并指定助战。未识别的礼装留空，满破与冠位需手动核对。</p><div class="review">${review.map((r,i)=>`<div>
- ${btn('review:'+i,avatar(r.no)+esc(short(portrait(r.no))),'pickUnit')}
+ ${btn('review:'+i,avatar(r.no)+'<span>'+esc(short(portrait(r.no)))+'</span>','pickUnit')}
  <small>${r.ce?db.ce[r.ce].name:r.no?'礼装待确认':'空位'}</small>
  ${btn('support:'+i,r.sup?'✓ 助战':'设为助战',r.sup?'chosen':'')}
  ${i<5?btn('shift:'+i,icon('swap'),'smallbtn','与右侧换位'):''}</div>`).join('')}</div>
@@ -470,24 +558,26 @@ function importRows(list,party){
  page=0;auto=false;modal.close();change(true)
 }
 async function analyze(blob,type){
- if(busy||!blob)return
+ if(busy||(!blob&&!android))return
  busy=true
  show('本地识别中','<p class="loading">正在匹配'+(type==='party'?'编队卡面与礼装':'头像与羁绊数字')+'…</p>')
+ const loading=modal.querySelector('.loading')
  try{
-   const {rows,kind}=await post(type,blob)
-   if(!modal.open)return
+   const {rows,kind,cancelled}=await post(type,android?'':blob)
+   if(!modal.open||!loading.isConnected)return
+   if(cancelled){modal.close();return}
    if(kind==='result'){
       clear();S.rows=rows;selected=0;page=1;modal.close();save();render()
-      toast('已识别 '+rows.length+' 名从者，请核对数字和人数')
+      if(!phone()||rows.length!==5||rows.some(r=>r.check||!r.no))toast('已识别 '+rows.length+' 名从者，请核对数字和人数')
    }else{
       review=Array.from({length:6},(_,i)=>({...rows[i],sup:i===5}))
       confirmParty()
    }
- }catch(e){modal.close();toast(e.message)}
+ }catch(e){if(loading.isConnected){modal.close();toast(e.message)}}
  finally{busy=false}
 }
 function optimize(){
- clear();worker=new Worker('worker.js',{type:'module'})
+ clear();worker=new Worker(workerUrl,{type:'module'})
  job='计算中'
  worker.onmessage=({data})=>{
    if(data.count){$('#work').textContent='已筛选 '+fmt(data.count)+' 组';return}
@@ -495,7 +585,8 @@ function optimize(){
    if(data.error)toast(data.error)
    else results=data.list
    render()
-   if(results.length){
+   if(results.length&&phone())$('main').scrollTop=0
+   else if(results.length){
      const options=document.querySelector('.options')
      options.classList.add('entering')
      options.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
@@ -510,7 +601,7 @@ function slotPick(kind,i,n){
  if(kind==='target'){S.target=n}
  if(kind==='pick'){
    const a=S.slots[i]
-   if(n&&!a.sup&&S.slots.some((o,j)=>j!==i&&!o.sup&&o.no===n))return toast('该从者已在队中，可拖动换位')
+   if(n&&!a.sup&&S.slots.some((o,j)=>j!==i&&!o.sup&&o.no===n))return toast(android?'该从者已在队中，可点「换位」调整':'该从者已在队中，可拖动换位')
 
    if(a.no===S.target&&!a.sup)S.target=n
    a.no=n
@@ -549,6 +640,8 @@ document.addEventListener('click',e=>{
    filterServantCards()
  }
  if(a==='close')modal.close()
+ if(a==='more')show('羁绊助手',`<div class="line">${$('.utilities').innerHTML}</div><p class="note">FGO 国服　${esc($('.edition small')?.textContent||'')}</p>`)
+ if(a==='settings'){settingsOpen=!settingsOpen;render();$('main').scrollTop=0}
  if(a==='rules')rules()
  if(a==='adjust'){S.adjust=!S.adjust;change()}
  if(a==='account')return openAccount()
@@ -565,6 +658,18 @@ document.addEventListener('click',e=>{
  if(a==='applyAccount')return commitAccount()
  if(a==='update'&&requireEdit())return updateCatalog()
  if(a==='matrix')matrix()
+ if(a==='swap'&&requireEdit()){
+   show('选择两位成员换位','<div class="swapGrid">'+S.slots.map((s,j)=>
+     btn('swapSlot:'+j,avatar(s.no)+'<b>'+(j+1)+' · '+(s.sup?'助战':s.no?esc(short(portrait(s.no))):'空位')+'</b>','pickUnit')
+   ).join('')+'</div>')
+ }
+ if(a==='swapSlot'){
+   const first=modal.querySelector('.swapGrid [aria-pressed=true]')
+   if(!first||first===button)return button.setAttribute('aria-pressed',String(!first))
+   const j=Number(first.dataset.act.split(':')[1])
+   ;[S.slots[i],S.slots[j]]=[S.slots[j],slot]
+   modal.close();change(true)
+ }
  if(a==='detail')detail(i)
  if(a==='kind'){auto=!!i;clear();render()}
  if(a==='empty'){
@@ -590,11 +695,22 @@ document.addEventListener('click',e=>{
    o[key]=id;o[key==='ce'?'cl':'el']=!!id
    modal.close();change(true)
  }
- if(a==='solve')optimize()
+ if(a==='solve'){settingsOpen=false;optimize()}
+ if(a==='helpBudget')show('计算说明','<p>每种苹果按单独使用计算。银苹果恢复填 0 时按体力上限的一半向下取整。每 5 分钟自回 1 AP，全员升级取所需场次的最大值。</p>')
+ if(a==='editBond')editBond(i)
+ if(a==='saveBond'){
+   if(i===S.rows.length){S.rows.push({no:0});selected=i}
+   const r=S.rows[i]
+   for(const el of modal.querySelectorAll('.bondFields input'))r[el.dataset.field]=Math.min(+el.max,Math.max(0,Math.trunc(+el.value)))
+   r.check=false;modal.close();change()
+ }
  if(a==='stop'||a==='back'){clear();render()}
  if(a==='preview'){preview=i;render()}
  if(a==='apply'){S.slots=results[preview].slots;change(true);toast('已保存编队')}
- if(a==='upload'){importType=v;file.value='';file.click()}
+ if(a==='upload'){
+   if(android)return analyze(null,v)
+   importType=v;file.value='';file.click()
+ }
  if(a==='support'){review.forEach((r,j)=>r.sup=i===j);confirmParty()}
  if(a==='shift'){[review[i],review[i+1]]=[review[i+1],review[i]];confirmParty()}
  if(a==='commitParty')importRows(review,true)
@@ -605,9 +721,11 @@ document.addEventListener('click',e=>{
  if(a==='toTeamYes')importRows(S.rows,false)
  if(a==='addrow'){
     if(S.rows.length>=5)return toast('最多填写五名己方从者')
-    S.rows.push({no:0,base:S.base,bonus:0,remain:0});selected=S.rows.length-1;save();render()
+    const row={no:0,base:S.base,bonus:0,remain:0}
+    if(phone())return editBond(S.rows.length,row)
+    S.rows.push(row);selected=S.rows.length-1;save();render()
  }
- if(a==='removeRow'){S.rows.splice(i,1);selected=0;save();render()}
+ if(a==='removeRow'){modal.close();S.rows.splice(i,1);selected=0;save();render()}
  if(a==='plan'){selected=i;render()}
  if(a==='edit')edit(i)
  if(a==='commit'){
@@ -688,12 +806,12 @@ document.addEventListener('change',e=>{
    if(page===3){el.closest('.item').classList.toggle('disabled',!S.stock[b].some(Boolean));return}
    if(page===0&&!$('.options')&&!$('#work')&&!$('.warn')&&evaluate(db,S).cost<=S.limit){
      const tmp=document.createElement('div');tmp.innerHTML=team()
-     document.querySelectorAll('.gain,.stat').forEach((o,i)=>{o.innerHTML=tmp.querySelectorAll('.gain,.stat')[i].innerHTML})
+     document.querySelectorAll('.gain,.stat,.teamBrief').forEach((o,i)=>{o.innerHTML=tmp.querySelectorAll('.gain,.stat,.teamBrief')[i].innerHTML})
      return
    }
    if(page===1){
       const tmp=document.createElement('div');tmp.innerHTML=calculator()
-      for(const sel of ['.rows tr td:nth-child(4)','.rows tr td:nth-child(6)','.bondSummary','.subTotal','.fruitlist']){
+      for(const sel of ['.rows tr td:nth-child(4)','.runbtn','.bondSummary','.subTotal','.fruitlist']){
          const next=tmp.querySelectorAll(sel)
          document.querySelectorAll(sel).forEach((o,i)=>{if(next[i]&&!o.contains(el))o.innerHTML=next[i].innerHTML})
       }
@@ -742,6 +860,7 @@ document.addEventListener('paste',e=>{
  if(img&&!modal.open)analyze(img,page===0?'auto':'result')
 })
 modal.addEventListener('click',e=>{if(!syncing&&e.target===modal&&e.offsetX<0)modal.close()})
-setInterval(()=>fetch('/ping').catch(()=>{}),30000)
+if(!android)setInterval(()=>fetch('/ping').catch(()=>{}),30000)
+phoneView?.addEventListener('change',()=>{if(page<2)render()})
 render()
 if(sessionStorage.updated){toast(sessionStorage.updated);sessionStorage.removeItem('updated')}

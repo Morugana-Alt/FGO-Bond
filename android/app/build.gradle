@@ -1,0 +1,72 @@
+plugins {
+    id 'com.android.application' version '8.9.3'
+    id 'com.chaquo.python' version '17.2.0'
+}
+
+android {
+    namespace 'io.github.moruganaalt.fgobond'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId 'io.github.moruganaalt.fgobond'
+        minSdk 26
+        targetSdk 35
+        versionCode 5
+        versionName '1.0.4'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('bundled')
+}
+
+def projectFiles = rootDir.parentFile
+// WebView bypasses shouldInterceptRequest for module worker imports.
+// Bundle the same desktop solver, then load it as a local Blob in the WebView.
+def bundleWorker = tasks.register('bundleWorker', Exec) {
+    def worker = layout.buildDirectory.file('solver/worker.js').get().asFile
+    inputs.files(fileTree(new File(projectFiles,'web')) { include 'worker.js', 'engine.js', 'core/*.js' })
+    outputs.file worker
+    workingDir projectFiles
+    commandLine System.getProperty('os.name').startsWith('Windows') ? 'npx.cmd' : 'npx',
+            '--yes', 'esbuild@0.25.12', 'web/worker.js', '--bundle', '--format=esm', "--outfile=$worker"
+}
+def syncAssets = tasks.register('syncAssets', Sync) {
+    from(bundleWorker) { into 'web' }
+    from(projectFiles) {
+        exclude 'web/worker.js'
+        include 'web/*.js', 'web/core/*.js', 'web/index.html', 'web/style.css', 'web/sigil.svg',
+                'web/catalog.json', 'index/manifest.json', 'index/previews.json', 'index/digits.npz',
+                'index/images.npz', 'index/cards.npz', 'LICENSE'
+    }
+    into layout.buildDirectory.dir('bundled')
+    doLast {
+        ['previews.json','digits.npz','images.npz','cards.npz'].each {
+            if (!new File(destinationDir, "index/$it").isFile())
+                throw new GradleException("缺少 $it，请先运行 build/index.py")
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn syncAssets }
+
+chaquopy {
+    defaultConfig {
+        version = '3.14'
+        // OpenCV's loader opens config.py and config-3.py via filesystem paths.
+        extractPackages 'cv2'
+        if (System.getenv('BOND_PYTHON')) buildPython(System.getenv('BOND_PYTHON'))
+        pip {
+            options '--extra-index-url', 'https://pypi.flet.dev'
+            install 'numpy==2.6.0'
+            install 'opencv-python-headless==5.0.0.93'
+        }
+    }
+    sourceSets {
+        main {
+            srcDir projectFiles
+            include 'vision.py', 'update_cn.py', 'mobile.py'
+        }
+    }
+}

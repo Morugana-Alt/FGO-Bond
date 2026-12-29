@@ -1,0 +1,339 @@
+/* Touch layout. The window already fits the status, gesture and keyboard insets. */
+:root { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100% }
+button,select { touch-action: manipulation }
+.formation h2 { display: flex; align-items: center; justify-content: space-between }
+.formation .link { font-size: 14px; font-weight: 400; gap: 5px; padding: 0 2px }
+.formation .link::before { content: ""; position: absolute; width: 60px; height: 40px }
+.swapGrid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px 9px }
+.swapGrid button { width: 100%; text-align: center }
+.swapGrid b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100% }
+.swapGrid button[aria-pressed=true] { outline: 3px solid var(--accent); outline-offset: 2px }
+.swapGrid .avatar { width: 100% }
+.review>div { justify-content: flex-start }
+.review .pickUnit span,.review small { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.review small { text-align: center; font-size: 12px }
+.review .pickUnit { text-align: center }
+.review+.end { position: sticky; bottom: -1px; padding: 10px 0; background: var(--sheet); margin-top: 5px }
+.review+.end button { width: 100% }
+main>.drop { display: none }
+#toast { pointer-events: none }
+@media (max-width: 1100px) {
+  :root { --top: 9px; scroll-padding-bottom: 76px }
+  #app { padding-bottom: 86px }
+  .rail { margin-bottom: 16px }
+  nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    height: 62px;
+    background: #0a0a0a;
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 0;
+  }
+  nav button {
+    justify-content: center;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    padding: 0;
+    color: #aaa;
+  }
+  nav button[aria-current] { color: white }
+  nav button::before { inset: 0 25% auto; width: 50%; background: var(--accent); height: 3px; transform-origin: center }
+  nav .icon { width: 21px; height: 21px }
+  nav button[aria-current] .icon { color: var(--accent); stroke-width: 2.3 }
+  #toast { bottom: 75px }
+  h1 { font-size: 30px }
+  .title { margin-bottom: 12px }
+  .deck { margin-top: 16px; gap: 18px }
+  .tools button { min-height: 38px }
+  .title .actions:has(.resultUpload) { flex-wrap: nowrap }
+  .settings { gap: 10px; padding-bottom: 12px }
+  .settings .field { gap: 0 }
+}
+@media (max-width: 560px), (min-width: 740px) and (max-width: 1100px) and (max-height: 560px) {
+  .trio { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px }
+  .card { display: block }
+  .portrait { height: 38vw }
+  .who { inset-inline: 7px; bottom: 8px }
+  .who b { font-size: 14px }
+  .who small { font-size: 11px }
+  .cardTools { top: 4px; right: 4px; gap: 3px }
+  .cardTools button { width: 29px; height: 29px }
+  .tag { left: 4px; top: 4px; font-size: 10px; line-height: 22px }
+  .gain { min-height: 38px; gap: 2px }
+  .gain b { font-size: 18px }
+  .gain small { display: none }
+  .ceSlot { padding: 0; min-height: 43px }
+  .ceSlot .locker { height: 42px }
+  .cePick { gap: 4px; min-height: 42px; font-size: 11px; line-height: 1.32 }
+  .cePick img,.cePick .blank { width: 30px }
+  .cePick span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-align: left }
+}
+@media (min-width: 740px) and (max-width: 1100px) and (max-height: 560px) {
+  .deck { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px }
+  .formation h2 { margin-bottom: 9px; min-height: 22px }
+  .portrait { height: 18vw }
+  .who { bottom: 6px }
+  .rail,.title { margin-bottom: 8px }
+}
+@media (max-width: 560px) {
+  .totals .primary { flex-grow: 1; min-height: 44px }
+  .totals .actions { justify-content: space-between }
+  .grid,.picker { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 17px 9px }
+  .picker { margin-inline: 0; padding-inline: 0 }
+  .review { gap: 8px; margin-top: 12px }
+  .review>div { gap: 4px }
+  .review .pickUnit { gap: 0 }
+  .review button:not(.pickUnit) { padding: 7px 8px; font-size: 13px }
+  .review .avatar { max-width: 12dvh; align-self: center }
+  dialog.wide { width: 100%; max-width: 100%; padding-inline: var(--gutter) }
+  dialog[open]:has(>.picker) { height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0 }
+  .title:has(.resultUpload) { align-items: baseline; gap: 6px }
+  .title .actions .link { gap: 4px }
+  .rows .rowPick span { font-size: 13px }
+  .rowPick span:last-child { -webkit-line-clamp: 2; white-space: normal }
+  .rows td:nth-child(4) { white-space: nowrap }
+}
+@media (max-width: 375px) {
+  h1 { font-size: 26px }
+  .title .actions button { padding-inline: 7px }
+  .cardTools button { width: 26px; height: 26px }
+  .cePick img,.cePick .blank { width: 23px }
+  .title .link .icon { display: none }
+  .settings .segment { gap: 16px }
+  .settings .segment button { font-size: 15px }
+  .tag { top: 35px }
+  .rows td:nth-child(4) { font-size: 14px }
+  .rows .runbtn { font-size: 16px }
+}
+@media (max-height: 500px) {
+  nav { height: 44px }
+  nav button { flex-direction: row; gap: 7px }
+  #app { padding-bottom: 62px }
+  dialog[open]:has(>.picker) .tools { max-height: 34dvh; overflow-y: auto }
+}
+
+/* Short portrait screens: reserve the navigation and action rows, then share
+   the remaining height between the two formations or the five reward rows. */
+#app.phone {
+  --bar: clamp(46px,8.8dvh,60px);
+  --pad: clamp(12px,4.2vw,24px);
+  font-size: 12px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr) auto;
+  height: calc(100dvh - var(--bar));
+  padding: 0;
+}
+.phone .rail { display: contents }
+.phone .brand,.phone .utilities,.phone .edition,.phone .demo { display: none }
+.phone nav { height: var(--bar) }
+.phone nav button { font-size: 10.5px; gap: 3px }
+.phone nav .icon { width: 17px; height: 17px }
+.phone main {
+  display: flex;
+  flex-direction: column;
+  padding-inline: var(--pad);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
+}
+.phone main>* { flex-shrink: 0 }
+.phone .title,.phone .title:has(.resultUpload) { margin: 0; min-height: clamp(41px,7.6dvh,57px); gap: 4px; flex-wrap: nowrap }
+.phone h1 { font-size: clamp(16px,4.7vw,20px); letter-spacing: -.025em; white-space: nowrap }
+.phone .title small { font-size: 11px }
+.phone .title .actions { gap: 9px; flex-wrap: nowrap }
+.phone .title .actions button { min-height: 32px; padding: 4px 10px; gap: 5px; font-size: 11px }
+.phone .title .actions .link { padding-inline: 2px }
+.phone .title .actions .smallbtn { padding-inline: 0 }
+.phone .title .smallbtn { width: 26px; color: white }
+.phone .title .smallbtn .icon { width: 21px; stroke-width: 3 }
+.phone .title .icon { width: 15px }
+.phone .settings { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; padding-bottom: 10px }
+.phone .settings .segment { grid-column: span 2; gap: 16px; height: clamp(35px,6.3dvh,45px) }
+.phone .segment button { font-size: 13px; min-width: 58px; font-weight: 400 }
+.phone .segment button[aria-pressed=true] { font-weight: 600 }
+.phone .settings .field small,.phone .events .field small { font-size: 11px }
+.phone .settings :is(input,select,.dropdown),.phone .events :is(input,select) { font-size: 13px; line-height: 27px }
+.phone .teamTools { display: flex; justify-self: end; gap: 13px }
+.phone .teamTools button { gap: 5px; min-width: 48px; min-height: 32px }
+.phone .teamTools .icon,.phone .formation h2 .icon { width: 15px }
+.phone .teamTools [aria-expanded=true] { color: white }
+.phone .settings>button { grid-area: auto; justify-self: end }
+.phone .settings.folded { padding-bottom: 0 }
+.phone .folded>.field,.phone .folded>button,.phone .folded+.events { display: none }
+.phone .deck {
+  margin: 0;
+  flex: 1 0 auto;
+  gap: 0;
+  grid-template-rows: repeat(2,minmax(min-content,1fr));
+  padding-bottom: 4px;
+}
+.phone .formation { display: grid; grid-template-rows: auto 1fr; min-width: 0 }
+.phone .formation h2 { height: clamp(25px,4.8dvh,35px); font-size: 12px; margin: 0; gap: 8px }
+.phone .formation .link { font-size: 10.5px; gap: 4px; color: #aaa; min-height: 26px }
+.phone .formation .link::before { display: none }
+.phone .teamBrief { display: flex; max-width: 74%; justify-content: flex-start; color: #aaa; font-size: 10.5px; font-weight: 400 }
+.phone .teamBrief span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.phone .trio { --ce-height: clamp(27px,5.25dvh,40px); gap: clamp(7px,2.3vw,11px) }
+.phone .card {
+  --art-height: clamp(73px,14.5dvh,90px);
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: minmax(var(--art-height),1fr) var(--ce-height);
+}
+.phone .trio:has(.extra) .card { grid-template-rows: minmax(var(--art-height),1fr) repeat(2,var(--ce-height)) }
+.phone .portrait { grid-area: 1/1; height: 100%; container-type: size }
+.phone .art { object-position: 50% 15% }
+.phone .shade { background: linear-gradient(transparent 25%,#0005 53%,#000e 97%) }
+.phone .ghost { padding-bottom: 11px }
+.phone .ghost .icon { width: 22px; height: 22px }
+.phone .who { bottom: 24px; inset-inline: 7px; gap: 1px }
+.phone .who b { font-size: 9px; font-weight: 550; letter-spacing: 0 }
+.phone .who small { display: none }
+.phone .gain {
+  position: relative;
+  grid-area: 1/1;
+  align-self: end;
+  min-height: 0;
+  height: 26px;
+  padding-inline: 7px;
+  font-size: 9px;
+  color: #ccc;
+}
+.phone .gain b { font-size: 10.5px; font-weight: 600; letter-spacing: normal }
+.phone .gain .icon { width: 13px }
+.phone .cardTools { top: 3px; right: 3px; gap: 3px }
+.phone .cardTools button { width: 25px; height: 25px }
+.phone .cardTools .icon { width: 14px; height: 14px }
+.phone .tag { top: 3px; left: 3px; font-size: 10px; line-height: 20px; padding-inline: 4px }
+.phone .ceSlot { height: 100%; min-height: 0; padding: 0 }
+.phone .cePick,.phone .ceSlot .locker { min-height: 0; height: 100% }
+.phone .cePick { gap: 4px }
+.phone .cePick span { font-size: 10px; line-height: 1.25; text-wrap: balance }
+.phone .cePick img,.phone .cePick .blank { width: clamp(22px,7vw,35px) }
+.phone .ceSlot .locker { width: 23px }
+.phone .ceSlot .icon { width: 14px }
+.phone .warn { margin: 4px 0; font-size: 12px }
+.phone .totals {
+  gap: 10px;
+  padding: clamp(6px,1.3dvh,12px) var(--pad);
+  margin: 0;
+  background: #0a0a0a;
+  justify-content: flex-start;
+}
+.phone .stat { gap: 3px }
+.phone .stat strong { font-size: clamp(17px,5vw,22px); letter-spacing: -.025em }
+.phone .stat b { font-size: 14px; font-weight: 550; letter-spacing: -.015em }
+.phone .stat small { font-size: 10px }
+.phone .totals .actions { gap: 6px; width: auto; flex-wrap: nowrap }
+.phone .totals .actions button { padding: 7px 11px; min-height: 40px; font-size: 12px }
+.phone .totals .actions .primary { width: auto; padding-inline: 15px; gap: 10px; background: var(--accent); border-color: var(--accent); color: white }
+.phone .totals:has([data-act=apply],#work) .cost { display: none }
+.phone .totals .delta { order: 0; font-size: 12px }
+.phone .totals .loading { font-size: 11px; max-width: 80px }
+.phone .options { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0,1fr); gap: 5px }
+.phone .options button { padding: 2px 0; align-items: center; font-size: 10px; line-height: 1.24; gap: 2px; min-height: clamp(34px,6.4dvh,46px) }
+.phone .options b { font-size: 12px; letter-spacing: -.015em }
+
+/* The entire result and budget stay live, including all six AP inputs. */
+.phone .calcMeta { font-size: 11px; min-height: clamp(25px,4.7dvh,36px); color: #bbb }
+.phone .calcMeta b,.phone .check { color: white }
+.phone .bondList { display: flex; flex-direction: column; flex: 1 0 auto }
+.phone .bondLine {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 23% 26% 17%;
+  align-items: center;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+  min-height: clamp(32px,7.5dvh - 5px,44px);
+  flex: 1 0 auto;
+}
+.phone .bondLine.caption { flex: none; min-height: clamp(21px,4dvh,29px); color: var(--muted); font-size: 10px }
+.phone .caption span:first-child { text-align: left; padding-left: 6px }
+.phone .bondLine.selected { background: #161616; box-shadow: inset 2px 0 var(--accent) }
+.phone .bondLine button { height: 100%; font-size: 11px }
+.phone .bondLine .rowPick { justify-content: flex-start; padding-left: 6px; gap: 6px }
+.phone .bondLine .rowPick span:last-child { font-size: inherit; line-height: 1.3; white-space: normal }
+.phone .bondLine .avatar { width: clamp(22px,4.4dvh,32px) }
+.phone .editBond {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: minmax(0,23fr) minmax(0,26fr);
+  border: 0;
+  padding: 0;
+  gap: 0;
+  white-space: nowrap;
+}
+.phone .editBond span:first-child { font-weight: 550; font-size: 11.5px; line-height: 1.35 }
+.phone .editBond small { display: block; font-size: 10px; font-weight: 400; line-height: 1.25; letter-spacing: -.03em }
+.phone .editBond .icon { width: 11px; color: var(--muted); margin-left: 2px }
+.phone .bondLine .runbtn { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: -.02em }
+.phone .bondSummary { font-size: 10.5px; min-height: clamp(31px,5.9dvh,48px); color: var(--muted); gap: 4px }
+.phone .bondSummary .link { flex: none; font-size: 11px; gap: 4px; min-height: 30px }
+.phone .nextUpgrade { gap: 6px; min-width: 0; width: auto; white-space: nowrap }
+.phone .nextUpgrade strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis }
+.phone .nextUpgrade b { font-size: 11.5px }
+.phone .emptyUpload { flex: 1; min-height: 76px; border-style: dashed; margin-block: 12px; color: #ccc }
+.phone .resultTitle { margin: 0; padding-block: 4px; gap: 4px; align-items: center }
+.phone .resultTitle h2 { font-size: 14px; letter-spacing: -.02em }
+.phone .resultTitle .smallbtn { height: 26px; width: 26px; padding: 0; vertical-align: middle }
+.phone .resultTitle .smallbtn .icon { width: 15px }
+.phone .resultTitle select { max-width: 55%; padding-block: 3px; min-height: 27px; font-size: 11px }
+.phone .subTotal { flex-wrap: nowrap; gap: 3px; line-height: 1.35 }
+.phone .subTotal b { font-size: 11px }
+.phone .subTotal strong { font-size: 12px; font-weight: 550; letter-spacing: 0 }
+.phone .fruitlist { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px }
+.phone .fruit { display: grid; padding: clamp(2px,5dvh - 26px,9px) 3px; justify-items: center; gap: 0 }
+.phone .fruit>div { font-size: 10px; line-height: 1.3; gap: 1px 3px; white-space: nowrap }
+.phone .fruit b { font-weight: 500 }
+.phone .fruit .icon { width: 11px; height: 13px }
+.phone .fruit span { font-size: 10px; grid-column: 1/-1; justify-self: center }
+.phone .fruit strong { font-size: 14px; line-height: 1.3; letter-spacing: -.015em; margin: 0 }
+.phone .fruit strong small { font-size: 10px }
+.phone .apfields,.bondFields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px 9px }
+.phone .apfields { margin-top: clamp(4px,1.2dvh,12px); padding-bottom: 6px }
+.phone .apfields .field { gap: 0 }
+.phone .apfields small { font-size: 10px; line-height: 1.5 }
+.phone .apfields input { padding: 1px 7px; font-size: 11.5px; height: clamp(23px,4.4dvh,36px) }
+.phone+dialog .modalTitle h2 { font-size: 17px }
+.phone+dialog .profile h2 { font-size: 19px }
+.phone+dialog .detailrow { font-size: 12px }
+.bondFields { margin-top: 16px }
+.bondFields small { font-size: 11px }
+.bondFields input { padding: 8px 5px; min-height: 40px; font-size: 13px }
+.bondFields+.end button { font-size: 12px; min-height: 42px }
+@media (min-height: 610px) {
+  .phone .fruit { gap: 3px }
+}
+@container (min-height: 98px) {
+  .phone .art { object-position: 50% 17% }
+  .phone .who small { display: block; font-size: 8px; line-height: 1.2; font-weight: 400; color: #eee }
+  .phone .ghost { padding-bottom: 29px }
+}
+@media (max-width: 355px) {
+  .phone .totals { gap: 7px }
+  .phone .totals .actions .primary { gap: 5px; padding-inline: 11px }
+  .phone .totals .actions button { padding-inline: 8px }
+}
+@media (max-height: 565px) {
+  .phone .title,.phone .title:has(.resultUpload) { min-height: 36px }
+  .phone .settings .segment { height: 32px }
+  .phone .formation h2 { height: 24px }
+  .phone .formation .link { min-height: 24px }
+  .phone .gain { height: 22px }
+  .phone .who { bottom: 21px }
+  .phone .calcMeta { min-height: 22px }
+  .phone .bondLine.caption { min-height: 19px }
+  .phone .bondSummary { min-height: 27px }
+  .phone .bondSummary .link { min-height: 27px; padding-block: 3px }
+  .phone .resultTitle { padding-block: 2px; gap: 0 }
+  .phone .apfields { margin-top: 4px; padding-bottom: 4px; row-gap: 3px }
+  .phone .apfields small { line-height: 1.2 }
+}

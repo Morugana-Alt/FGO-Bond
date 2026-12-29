@@ -3,7 +3,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from urllib.request import urlopen, Request
-import json, re, time, gzip
+from http.client import HTTPException
+import json, re, time, gzip, hashlib, threading
 
 ROOT=Path(__file__).resolve().parent
 BASE='https://api.atlasacademy.io/export/CN/'
@@ -18,6 +19,29 @@ def write(path,obj):
     temp=path.with_suffix('.part')
     temp.write_text(json.dumps(obj,ensure_ascii=False,separators=(',',':')),encoding='utf8')
     temp.replace(path)
+
+downloads=threading.BoundedSemaphore(4)
+
+def preview(home,previews,name):
+    info=previews.get(name)
+    if not info or not info['url'].startswith((STATIC,'https://media.fgo.wiki/')):
+        return None
+    target=home/'art'/(info['sha256']+'.png')
+    try:
+        with downloads:
+            if target.is_file():return target.read_bytes()
+            req=Request(info['url'],headers={'User-Agent':'FGO-Bond-CN/1.1'})
+            with urlopen(req,timeout=6) as response:
+                raw=response.read(4_000_001)
+            if len(raw)>4_000_000 or hashlib.sha256(raw).hexdigest()!=info['sha256']:
+                return None
+            target.parent.mkdir(exist_ok=True)
+            part=target.with_suffix(f'.{threading.get_ident()}.part')
+            part.write_bytes(raw)
+            part.replace(target)
+            return raw
+    except (OSError,HTTPException):
+        return None
 
 def request(url,method='GET',image=False):
     # Only fixed CN export names and narrowly validated Atlas image paths are used.

@@ -49,3 +49,9 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+/android/.gradle/
+/android/**/build/
+/android/local.properties
+*.apk
+*.jks
+*.keystore

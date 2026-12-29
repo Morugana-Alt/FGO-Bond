@@ -1,0 +1,26 @@
+pluginManagement {
+    repositories {
+        google {
+            content {
+                includeGroupByRegex 'com[.]android.*'
+                includeGroupByRegex 'androidx[.].*'
+                includeGroup 'com.google.testing.platform'
+            }
+        }
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        google {
+            content {
+                includeGroupByRegex 'com[.]android.*'
+                includeGroupByRegex 'androidx[.].*'
+                includeGroup 'com.google.testing.platform'
+            }
+        }
+        mavenCentral()
+    }
+}
+rootProject.name = 'FGO-Bond'
+include ':app'

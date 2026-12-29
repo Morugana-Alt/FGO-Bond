@@ -1,17 +1,50 @@
 # 羁绊助手 · FGO 国服
 
-适用于《Fate/Grand Order》中国大陆服务器的 Windows 桌面配队工具。可为现有队伍优化礼装，也可以指定主刷从者，结合持有情况、站位和 COST 上限推荐队友。粘贴结算截图即可估算升绊场次和苹果用量。
+适用于《Fate/Grand Order》中国大陆服务器的 Windows 和 Android 配队工具。可为现有队伍优化礼装，也可以指定主刷从者，结合持有情况、站位和 COST 上限推荐队友。导入结算截图即可估算升绊场次和苹果用量。
 
-**[下载 Windows x64 安装包](https://github.com/Morugana-Alt/FGO-Bond/releases/latest)** · 在 Assets 下选择 `FGO-Bond-Setup-…-x64.exe`。
+**[下载 Android v1.0.4 APK](https://github.com/Morugana-Alt/FGO-Bond/releases/download/v1.0.4-android/FGO-Bond-1.0.4-Android.apk)** · **[下载 Windows v1.0.0 x64 安装包](https://github.com/Morugana-Alt/FGO-Bond/releases/download/v1.0.0/FGO-Bond-Setup-1.0.0-x64.exe)** · [所有版本](https://github.com/Morugana-Alt/FGO-Bond/releases)
+
+## 双端演示
+
+https://github.com/user-attachments/assets/a86e0a1f-18a4-45cc-9ae7-a08420ad72cf
+
+[下载 1080p 原片](https://github.com/Morugana-Alt/FGO-Bond/releases/download/v1.0.4-android/FGO-Bond-Windows-Android-16x9-1080p30.mp4)
+
+## 功能
 
 | 使用场景 | 操作 |
 | --- | --- |
 | 保留周回队 | 在「固定队伍」里锁定必带礼装，再点「优化礼装」 |
 | 集中刷一名从者 | 在「自动组队」里指定主刷从者，选择单人优先、全队优先或兼顾收益 |
-| 估算还要打多久 | 在「羁绊计算」里按 Ctrl+V 粘贴结算图，核对每人的单场收益和 NEXT |
+| 估算还要打多久 | 在「羁绊计算」里点「识别结算图」或在电脑上按 Ctrl+V，核对单场收益和 NEXT |
 | 管理持有情况 | 按职阶和星级组合筛选，也可从自己的游戏数据导入 |
 
 这是非官方玩家工具。推荐结果只计算羁绊收益，通关能力、活动限制和实际可选的助战需要自行核对。
+
+## Android 版
+
+安装已签名的 APK，适用于 Android 8.0 及以上的 arm64-v8a 手机和 x86_64 模拟器。请保持 Android 系统 WebView 为近期版本。首次查看卡面和职阶图标需联网，已缓存的图片、配队计算和截图识别可离线使用。
+
+- 在「配队优化」中点「识别编队」选择横屏原图。点「换位」后依次选两名队员，礼装、冠位与锁定状态随队员交换。手机竖屏时，点「设置」调整副本、基础羁绊、COST 和优化目标，点底部按钮优化，点顶部方案切换预览。
+- 在「羁绊计算」里选择结算截图，场次和苹果预算自动更新。手机竖屏时，点单场实得或 NEXT 校对数值，点场次切换预算对象。未勾选「截图已用茶壶」时，场次和预算均按图中实得计算。
+- 从「我的从者」或「我的礼装」选择自己的 topLogin 文件，核对后再导入。可将有卡池记录的数据另存为 Chaldea 统计 JSON。雷电和 Reqable 自动读取仅用于 Windows。
+- 两端各自保存进度。覆盖安装请使用同一签名，卸载 Android 版会移除应用内的存档和缓存。
+
+### 构建 Android APK
+
+使用 JDK 17、Gradle 8.11.1、Android SDK Platform 35、Build Tools 35.0.0、Python 3.14 和 Node.js 22.12+。将 `JAVA_HOME` 和 `ANDROID_HOME` 指向 JDK 和 SDK。首次构建会通过 npx 获取固定版本的 esbuild，用于将配队计算线程打包到 WebView 内。Python 依赖由 [Chaquopy](https://github.com/chaquo/chaquopy) 构建，OpenCV 的 Android 包来自 [Flet 软件源](https://pypi.flet.dev/opencv-python-headless/)。
+
+在项目根目录运行以下 PowerShell 命令。已有完整识别索引时可跳过第三行。
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -B build\index.py
+$env:BOND_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
+gradle -p android :app:assembleDebug
+```
+
+调试包生成在 `android/app/build/outputs/apk/debug/app-debug.apk`。用 `:app:assembleRelease :app:lintRelease` 构建和检查未签名发布包，再用 Android SDK 的 apksigner 签名。请勿提交密钥和密码文件。
 
 ## Windows 安装
 
@@ -21,7 +54,7 @@
 
 更新前请退出助手。安装到原目录会保留存档。卸载可使用 Windows「已安装的应用」或程序目录下的 `Uninstall.exe`，`data` 目录将保留。
 
-## 从源码运行
+## 从源码运行 Windows 版
 
 在 Windows x64 上安装 64 位 Python，建议使用 Python 3.12 或更新版本。桌面窗口需要 .NET Framework 4.8 和 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。下载源码后，在项目根目录用 PowerShell 执行以下命令。
 
@@ -67,7 +100,7 @@ py -3 -m venv .venv
 
 ### 数据与隐私
 
-存档在 `data/profile.json`，迁移前先关闭窗口并备份该文件。国服资料更新失败时保留上次可用版本。
+Windows 存档在 `data/profile.json`，迁移前先关闭窗口并备份该文件。国服资料更新失败时保留上次可用版本。
 
 **请勿把登录响应、个人截图、调试证书、抓包记录或整个运行目录提交到仓库或 Issue。** 提交问题时可使用模拟数据，并说明软件版本与复现步骤。源码仓库的 `.gitignore` 已排除常见的本机数据目录。
 
@@ -85,6 +118,12 @@ node tests/account.mjs
 
 ```powershell
 .\.venv\Scripts\python.exe -B tests\recognition.py .\tmp\result.png
+```
+
+构建 Android 版后可测试 APK 资源、存档和导入备份。末尾可选填结算截图路径以测试识别接口。
+
+```powershell
+.\.venv\Scripts\python.exe -B tests\android.py android\app\build\outputs\apk\debug\app-debug.apk .\tmp\result.png
 ```
 
 `tests/update.py` 是离线更新测试，另需与仓库快照匹配的 Atlas CN 原始导出。将 `basic_servant.json`、`nice_servant.json`、`nice_equip.json`、`nice_event.json` 分别存为 `tmp/basic.json`、`tmp/svt.json`、`tmp/ce.json`、`tmp/evt.json` 后运行。日常更新使用程序内的「更新数据」。
